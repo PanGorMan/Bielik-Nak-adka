@@ -448,6 +448,25 @@ def baza_danych(nazwa_konwersacji=None):
         for widget in ekran.winfo_children():
             widget.destroy()
 
+    def pokaz_uzytkownikow():
+
+
+        for widget in ekran.winfo_children():
+            widget.destroy()
+
+        lewy_panel_pokaz_zapis_rozmowy = tk.Frame(ekran)
+        lewy_panel_pokaz_zapis_rozmowy.pack(side="left", fill="y")
+
+        prawy_panel = tk.Frame(ekran)
+        prawy_panel.pack(side="left", fill="both", expand=True)
+
+        podglad = tk.Text(prawy_panel)
+        podglad.pack(fill="both", expand=True)
+
+        lista_rozmow = tk.Listbox(lewy_panel_pokaz_zapis_rozmowy, width=30)
+        lista_rozmow.pack(fill="both", expand=True)
+
+
     # Wyświetlanie datasetów
     def pokaz_baza_danych():
         for widget in ekran.winfo_children():
@@ -588,6 +607,12 @@ def baza_danych(nazwa_konwersacji=None):
                     lista_datasetow.insert(tk.END, "└" + plik)
 
     # Przyciski górne
+    tk.Button(
+        pasek,
+        text="Użytkownicy",
+        command=pokaz_uzytkownikow
+    ).pack(side="left")
+
     tk.Button(
         pasek,
         text="Modele",
@@ -783,10 +808,17 @@ menu.add_command(
 
 # ==== GŁÓWNY PANEL ====
 
-glowny_panel = tk.Frame(
+glowny_panel = tk.PanedWindow(
     okno,
-    bg=konfiguracje.kolor_tla
+    orient="horizontal",
+    sashwidth=6,
+    sashrelief="raised",
+    bg="gray"
 )
+
+glowny_panel.pack(fill="both", expand=True)
+
+
 
 glowny_panel.pack(
     fill="both",
@@ -1002,8 +1034,12 @@ status_online = tk.Label(
     bg=konfiguracje.kolor_tla,
     fg=konfiguracje.kolor_liter_zwykle
 )
+
 status_online.pack()
 
+glowny_panel.add(lewe_menu, minsize=150)
+glowny_panel.add(panel_rozmowy, minsize=100)
+glowny_panel.add(prawe_menu, minsize=150)
 
 czy_z_pamięci_checkbox = tk.BooleanVar(value=True)
 czy_szuka_online = tk.BooleanVar(value=True)
@@ -1060,6 +1096,20 @@ Szybkie_odpowiedzi.pack(side="bottom")
 
 # ==== POLE ROZMOWY ====
 
+def wyjasnij_dokladniej():
+    try:
+        zaznaczony_tekst = rozmowa.get(tk.SEL_FIRST, tk.SEL_LAST)
+    except tk.TclError:
+        print("Nie zaznaczono żadnego tekstu!")
+        return
+
+    pytanie = "Wyjaśnij dokładniej ten fragment:\n" + zaznaczony_tekst
+
+    zapytaj_bielika(pytanie)
+
+def pokaz_menu_rozmowy(event):
+    menu_rozmowy.tk_popup(event.x_root, event.y_root)
+
 rozmowa = tk.Text(
     panel_rozmowy,
     bg=konfiguracje.kolor_tla,
@@ -1082,18 +1132,13 @@ menu_rozmowy.add_command(
 
 menu_rozmowy.add_command(
     label="Wyjaśnij dokładniej",
+    command= wyjasnij_dokladniej
 )
 
 rozmowa.pack(
     fill="both",
     expand=True
 )
-
-def wyjasnij_dokladniej():
-    print("Wybrano: Wyjaśnij dokładniej")
-
-def pokaz_menu_rozmowy(event):
-    menu_rozmowy.tk_popup(event.x_root, event.y_root)
 
 rozmowa.bind("<Button-3>", pokaz_menu_rozmowy)
 

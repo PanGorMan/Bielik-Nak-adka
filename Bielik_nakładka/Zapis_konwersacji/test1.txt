@@ -238,3 +238,26 @@ Ty: działasz ?
 Bielik: 
 Tak, jestem dostępny i gotowy do pomocy. W czym mogę Ci pomóc?
 godzina: 14:00:37 | czas: 23.79 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: działasz ?
+
+
+Bielik: 
+Tak, jestem gotowy do działania. W czym mogę Ci pomóc?
+godzina: 00:22:35 | czas: 19.03 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: działasz
+
+
+Bielik: BŁĄD: HTTPConnectionPool(host='localhost', port=11434): Max retries exceeded with url: /api/generate (Caused by NewConnectionError("HTTPConnection(host='localhost', port=11434): Failed to establish a new connection: [WinError 10061] Nie można nawiązać połączenia, ponieważ komputer docelowy aktywnie go odmawia"))
+godzina: 10:28:34 | czas: 4.08 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: działasz ?
+
+
+Bielik: 
+Tak, działam. W czym mogę Ci pomóc?
+godzina: 22:42:06 | czas: 14.71 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: dziłasz ?
+
