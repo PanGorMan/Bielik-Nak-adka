@@ -8,7 +8,8 @@ import konfiguracje
 import csv
 import json
 import os
-
+import sqlite3
+from tkinter import ttk
 
 # ==== wartości ogólne
 aktualna_rozmowa = None
@@ -51,7 +52,6 @@ def uruchom_animacje():
             animacja_index = 0
 
         okno.after(100, uruchom_animacje)
-
 
 def wyslij():
 
@@ -270,6 +270,106 @@ def pokaz_odpowiedz(
     else:
         status_online.config(text="wyszukiwanie: offline")
 
+def aktualizacja_bazy_danych():
+
+    def aktualizuj_foldery(folder , zasob , czy_folder=False):
+        if not folder.is_dir():
+            print(f"Nie znaleziono folderu: {folder}")
+            return
+
+        kursor.execute("""
+            UPDATE zasoby
+            SET czy_w_plikach = 0
+            WHERE zasob = ?
+        """, (zasob,))
+
+        for plik in folder.iterdir():
+            if czy_folder:
+                if not plik.is_dir():
+                    continue
+            else:
+                if not plik.is_file():
+                    continue
+
+            nazwa = plik.name
+            lokalizacja = str(plik)
+
+            czas = plik.stat().st_ctime
+            data_utworzenia = datetime.fromtimestamp(czas).strftime(
+                "%Y-%m-%d %H:%M:%S"
+            )
+
+            # Sprawdź, czy ten plik jest już zapisany w bazie
+            kursor.execute("""
+                SELECT id
+                FROM zasoby
+                WHERE lokalizacja = ?  AND zasob = ?
+            """, (lokalizacja, zasob))
+
+            wynik = kursor.fetchone()
+
+            if wynik:
+                # Wpis już istnieje — oznaczamy plik jako znaleziony
+                kursor.execute("""
+                    UPDATE zasoby
+                    SET czy_w_plikach = 1
+                    WHERE lokalizacja = ?  AND zasob = ?
+                """, (lokalizacja, zasob))
+
+            else:
+                # Wpisu nie ma — dodajemy nowy zasób
+                kursor.execute("""
+                    INSERT INTO zasoby
+                    (zasob, nazwa, data_utworzenia, wlasciciel,prywatny, dostemp, lokalizacja, czy_w_plikach)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, (zasob,nazwa,data_utworzenia,None,0,0,lokalizacja,1))
+
+
+    polaczenie = sqlite3.connect("baza_danych.db")
+    kursor = polaczenie.cursor()
+
+    kursor.execute("""
+    CREATE TABLE IF NOT EXISTS zasoby (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        zasob TEXT NOT NULL,
+        nazwa TEXT NOT NULL,
+        data_utworzenia TEXT,
+        wlasciciel INTEGER,
+        prywatny INTEGER DEFAULT 0,
+        dostemp INTEGER DEFAULT 0,
+        lokalizacja TEXT NOT NULL,
+        czy_w_plikach INTEGER DEFAULT 1
+    )
+""")
+    #użytkownocy kij , nich się doda manualnie 
+
+    #modele , ale to potem
+
+    #datasety
+
+    aktualizuj_foldery(Path("Dataset"), "dataset", True)
+
+    #baza_danych
+
+    aktualizuj_foldery(Path("BazaDanych"), "BazaDanych", False)
+
+    #logi
+
+    aktualizuj_foldery(Path("logi"), "logi", False)
+
+    #buckupy to potem
+
+    #zapisy_rozmów
+
+    aktualizuj_foldery(Path("Zapis_konwersacji"), "zapis_rozmowy", False)
+
+    try:
+        polaczenie.commit()
+    except Exception as e:
+        polaczenie.rollback()
+        print(f"Błąd zapisu: {e}")
+    finally:
+        polaczenie.close()
 
 # ===== OKNO OPCJI PROGRAMU =====
 
@@ -465,7 +565,6 @@ def baza_danych(nazwa_konwersacji=None):
 
         lista_rozmow = tk.Listbox(lewy_panel_pokaz_zapis_rozmowy, width=30)
         lista_rozmow.pack(fill="both", expand=True)
-
 
     # Wyświetlanie datasetów
     def pokaz_baza_danych():
@@ -1246,4 +1345,7 @@ if konfiguracje.Ekran_powitalny == True:
 
 
 okno.minsize(600, 400)
+
+aktualizacja_bazy_danych() 
+
 okno.mainloop()
