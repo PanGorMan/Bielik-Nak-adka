@@ -16,12 +16,12 @@ wyszukiwarka = "DuckDuckGo"
 
 #opcje programu
 
-wypisywanie_dodatkowych_informacji = False
+wypisywanie_dodatkowych_informacji = True
 Ekran_powitalny = True
 
 # animacja ładowania
 
-wybor_animacji = "animacja_1"
+wybor_animacji = "animacja_7"
 
 # myślenie 
 

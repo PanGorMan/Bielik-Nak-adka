@@ -1,3 +1,4 @@
+
 import sqlite3
 import tkinter as tk
 from tkinter import ttk
@@ -5,7 +6,7 @@ from pathlib import Path
 
 
 # Ścieżka do bazy danych używanej przez aktualizacja_bazy_danych()
-SCIEZKA_BAZY = Path(__file__).parent / "baza_danych.db"
+SCIEZKA_BAZY = Path(__file__).parent / "baza_systemowa.db"
 
 
 def polacz_z_baza():

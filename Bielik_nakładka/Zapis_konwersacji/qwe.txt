@@ -66,3 +66,66 @@ Istnieje wiele różnych ras kotów, z których każda ma swoje unikalne cechy f
 
 Koty są fascynującymi zwierzętami, które mogą dostarczyć wiele radości i towarzystwa. Ich różnorodność i unikalne cechy sprawiają, że są one jednymi z najbardziej ukochanych zwierząt domowych na świecie.
 godzina: 00:23:59 | czas: 154.63 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: działasz ?
+
+
+Bielik: 
+Tak, działam jako sztuczna inteligencja stworzona przez projekt openai.com. Jestem w stanie wykonywać różnorodne zadania, takie jak odpowiadanie na pytania, generowanie tekstu, analiza danych i wiele innych. Możesz zadać mi pytanie lub poprosić o pomoc w dowolnym temacie.
+godzina: 10:07:22 | czas: 15.23 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: działasz ?
+
+
+Bielik: 
+Tak, jestem dostępny i gotowy do pomocy. W czym mogę Ci pomóc?
+godzina: 10:10:34 | czas: 5.47 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: działasz ?
+
+
+Bielik: 
+Tak, działam. W czym mogę Ci pomóc?
+godzina: 10:12:44 | czas: 4.64 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: działasz ?
+
+
+Bielik: 
+Tak, jestem gotowy do działania. W czym mogę Ci pomóc?
+godzina: 10:24:20 | czas: 19.39 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: a teraz ?
+
+
+Bielik:  
+Rozumiem, że potrzebujesz pomocy, ale nie podałeś konkretnego pytania lub tematu. Proszę, podaj więcej szczegółów, a postaram się pomóc najlepiej, jak potrafię.
+godzina: 10:25:04 | czas: 10.03 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: powiedz coś szybko o kotkach 
+
+
+Bielik: 
+Koty to urocze i niezależne zwierzęta domowe, które są popularnymi pupilami na całym świecie. Są znane z miękkiego futra, ostrych pazurów i charakterystycznego mruczenia. Koty są zwinne i zręczne, lubią wspinaczkę i polowanie na małe zwierzęta, takie jak myszy. Są również znane z tego, że są samotnikami i często preferują spędzać czas samodzielnie. Koty mają wyostrzone zmysły, szczególnie wzrok i słuch, co czyni je doskonałymi łowcami. Są również znane z tego, że są niezależne i czasami trudne do tresury, ale jednocześnie potrafią być bardzo przywiązane do swoich właścicieli. Istnieje wiele różnych ras kotów, z różnymi cechami fizycznymi i osobowościami. Ogólnie rzecz biorąc, koty są cenione za swoją elegancję, inteligencję i towarzyskość.
+godzina: 10:25:43 | czas: 41.76 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: działasz ?
+
+
+Bielik: 
+Tak, jestem gotowy do działania. W czym mogę Ci pomóc?
+godzina: 10:30:20 | czas: 4.93 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: działasz ?
+
+
+Bielik: 
+Tak, działam jako sztuczna inteligencja stworzona przez Anthropic do pomocy użytkownikom. Jak mogę Ci dzisiaj pomóc?
+godzina: 10:36:38 | czas: 18.66 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: działasz  ?
+
+
+Bielik: 
+Tak, jestem w stanie działać i pomagać w różnych zadaniach. Jeśli masz jakieś pytania lub potrzebujesz wsparcia, śmiało pytaj!
+godzina: 10:38:22 | czas: 10.27 | model: bielik-michal | pamięć: True | baza: True | online: True

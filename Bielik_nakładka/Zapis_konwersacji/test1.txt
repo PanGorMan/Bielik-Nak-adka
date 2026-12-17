@@ -261,3 +261,22 @@ godzina: 22:42:06 | czas: 14.71 | model: bielik-michal | pamięć: True | baza: 
 
 Ty: dziłasz ?
 
+
+Ty: dziasz ?
+
+
+Ty: działasz ?
+
+
+Bielik: 
+Tak, działam jako sztuczna inteligencja stworzona przez OpenAI. Jestem tutaj, aby pomóc Ci w różnych zadaniach i pytaniach. W czym mogę Ci pomóc dzisiaj?
+godzina: 10:00:51 | czas: 21.90 | model: bielik-michal | pamięć: True | baza: True | online: True
+
+Ty: ile to 10 + 10 ?
+
+
+Bielik: 
+Oczywiście! Dodawanie 10 i 10 daje wynik 20. Oto obliczenie: 
+
+10 + 10 = 20
+godzina: 10:02:51 | czas: 8.41 | model: bielik-michal | pamięć: True | baza: True | online: True

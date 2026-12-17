@@ -9,9 +9,12 @@ import csv
 import json
 import os
 import sqlite3
+import hashlib
+import secrets
 from tkinter import ttk
 
 # ==== wartości ogólne
+aktualny_uzytkownik = None
 aktualna_rozmowa = None
 ladowanie = False
 animacja_index = 0
@@ -250,7 +253,7 @@ def pokaz_odpowiedz(
 
 
 
-    czy_online.config (text= "")
+    status_online.config(text="")
 
 
     if czy_szuka_online.get():
@@ -272,18 +275,20 @@ def pokaz_odpowiedz(
 
 def aktualizacja_bazy_danych():
 
-    def aktualizuj_foldery(folder , zasob , czy_folder=False):
+    def aktualizuj_foldery(folder, zasob, czy_folder=False):
+
         if not folder.is_dir():
             print(f"Nie znaleziono folderu: {folder}")
             return
 
         kursor.execute("""
-            UPDATE zasoby
-            SET czy_w_plikach = 0
-            WHERE zasob = ?
+            UPDATE Zasoby
+            SET Czy_w_plikach = 0
+            WHERE Typ = ? AND Systemowy = 0
         """, (zasob,))
 
         for plik in folder.iterdir():
+
             if czy_folder:
                 if not plik.is_dir():
                     continue
@@ -299,75 +304,62 @@ def aktualizacja_bazy_danych():
                 "%Y-%m-%d %H:%M:%S"
             )
 
-            # Sprawdź, czy ten plik jest już zapisany w bazie
+            # Sprawdź, czy zasób już istnieje
             kursor.execute("""
-                SELECT id
-                FROM zasoby
-                WHERE lokalizacja = ?  AND zasob = ?
+                SELECT ID
+                FROM Zasoby
+                WHERE Lokalizacja = ? AND Typ = ?
             """, (lokalizacja, zasob))
 
             wynik = kursor.fetchone()
 
             if wynik:
-                # Wpis już istnieje — oznaczamy plik jako znaleziony
+
+                # Wpis istnieje — oznaczamy go jako znaleziony
                 kursor.execute("""
-                    UPDATE zasoby
-                    SET czy_w_plikach = 1
-                    WHERE lokalizacja = ?  AND zasob = ?
+                    UPDATE Zasoby
+                    SET Czy_w_plikach = 1
+                    WHERE Lokalizacja = ? AND Typ = ?
                 """, (lokalizacja, zasob))
 
             else:
-                # Wpisu nie ma — dodajemy nowy zasób
+
+                # Wpis nie istnieje — dodajemy nowy
                 kursor.execute("""
-                    INSERT INTO zasoby
-                    (zasob, nazwa, data_utworzenia, wlasciciel,prywatny, dostemp, lokalizacja, czy_w_plikach)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """, (zasob,nazwa,data_utworzenia,None,0,0,lokalizacja,1))
+                    INSERT INTO Zasoby
+                    (Nazwa, Typ, Data, Wlasciciel, Prywatny,
+                     Dostep, Lokalizacja, Czy_w_plikach, Systemowy)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (nazwa,zasob,data_utworzenia,None,0,None,lokalizacja,1,0))
 
+    # Połączenie z nową bazą
+    polaczenie = sqlite3.connect(
+        Path(__file__).parent / "baza_systemowa.db"
+    )
 
-    polaczenie = sqlite3.connect("baza_danych.db")
+    polaczenie.execute("PRAGMA foreign_keys = ON")
     kursor = polaczenie.cursor()
 
-    kursor.execute("""
-    CREATE TABLE IF NOT EXISTS zasoby (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        zasob TEXT NOT NULL,
-        nazwa TEXT NOT NULL,
-        data_utworzenia TEXT,
-        wlasciciel INTEGER,
-        prywatny INTEGER DEFAULT 0,
-        dostemp INTEGER DEFAULT 0,
-        lokalizacja TEXT NOT NULL,
-        czy_w_plikach INTEGER DEFAULT 1
-    )
-""")
-    #użytkownocy kij , nich się doda manualnie 
-
-    #modele , ale to potem
-
-    #datasety
-
-    aktualizuj_foldery(Path("Dataset"), "dataset", True)
-
-    #baza_danych
-
-    aktualizuj_foldery(Path("BazaDanych"), "BazaDanych", False)
-
-    #logi
-
-    aktualizuj_foldery(Path("logi"), "logi", False)
-
-    #buckupy to potem
-
-    #zapisy_rozmów
-
-    aktualizuj_foldery(Path("Zapis_konwersacji"), "zapis_rozmowy", False)
-
     try:
+
+        # Datasety
+        aktualizuj_foldery(Path("Dataset"), "dataset", True)
+
+        # Baza danych
+        aktualizuj_foldery(Path("BazaDanych"), "BazaDanych", False)
+
+        # Logi
+        aktualizuj_foldery(Path("logi"), "logi", False)
+
+        # Zapisy rozmów
+        aktualizuj_foldery(Path("Zapis_konwersacji"), "zapis_rozmowy", False)
+
         polaczenie.commit()
+
     except Exception as e:
         polaczenie.rollback()
-        print(f"Błąd zapisu: {e}")
+        print(f"Błąd aktualizacji bazy: {e}")
+
     finally:
         polaczenie.close()
 
@@ -761,6 +753,7 @@ def baza_danych(nazwa_konwersacji=None):
 # ===== GŁÓWNY EKRAN =====
 
 okno = tk.Tk()
+okno.withdraw()
 
 dodatkowe_info_w_konwersacji = tk.BooleanVar(value=True)
 
@@ -906,6 +899,8 @@ menu.add_command(
 
 
 # ==== GŁÓWNY PANEL ====
+
+
 
 glowny_panel = tk.PanedWindow(
     okno,
@@ -1317,24 +1312,194 @@ przycisk.pack(
 
 # ==== START PROGRAMU ====
 
+def okno_logowania():
+
+    def logowanie():
+
+        login = pole_login.get()
+        haslo = pole_haslo.get()
+
+        polaczenie = sqlite3.connect("baza_systemowa.db")
+        kursor = polaczenie.cursor()
+
+        kursor.execute("""
+            SELECT ID, Nazwa, Ranga, HasloHash
+            FROM Uzytkownicy
+            WHERE Nazwa = ?
+        """, (login,))
+
+        wynik = kursor.fetchone()
+        polaczenie.close()
+
+        if wynik is None:
+            print("Nie znaleziono użytkownika!")
+            return
+
+        hash_z_bazy = wynik[3]
+
+        if hash_z_bazy is None:
+            poprawne_logowanie = True
+
+        else:
+            try:
+                typ, iteracje, sol, zapisany_hash = hash_z_bazy.split("$")
+
+                nowy_hash = hashlib.pbkdf2_hmac(
+                    "sha256",
+                    haslo.encode("utf-8"),
+                    bytes.fromhex(sol),
+                    int(iteracje)
+                ).hex()
+
+                poprawne_logowanie = (
+                    typ == "pbkdf2_sha256"
+                    and secrets.compare_digest(nowy_hash, zapisany_hash)
+                )
+
+            except (ValueError, TypeError):
+                poprawne_logowanie = False
+
+        if poprawne_logowanie:
+
+            global aktualny_uzytkownik
+            aktualny_uzytkownik = wynik[0]
+
+            print("Zalogowano:", login)
+
+            okno_opcji.destroy()
+            okno.deiconify()
+
+        else:
+            print("Nieprawidłowy login lub hasło!")
+
+
+    okno_opcji = tk.Toplevel(okno)
+    okno_opcji.title("Wybór użytkownika")
+    okno_opcji.geometry("600x350")
+    okno_opcji.configure(bg=konfiguracje.kolor_tla)
+
+    # Podział okna
+    podzial = tk.PanedWindow(
+        okno_opcji,
+        orient="horizontal",
+        bg=konfiguracje.kolor_tla,
+        sashwidth=3
+    )
+    podzial.pack(fill="both", expand=True)
+
+    # Panele
+    panel_lewy = tk.Frame(
+        podzial,
+        bg=konfiguracje.kolor_tla,
+        width=180
+    )
+
+    panel_prawy = tk.Frame(
+        podzial,
+        bg=konfiguracje.kolor_tla
+    )
+
+    podzial.add(panel_lewy)
+    podzial.add(panel_prawy)
+
+    # Pola logowania
+    tk.Label(
+        panel_prawy,
+        text="Logowanie",
+        bg=konfiguracje.kolor_tla,
+        fg=konfiguracje.kolor_liter_zwykle,
+        font=("Arial", 16)
+    ).pack(pady=15)
+
+    tk.Label(
+        panel_prawy,
+        text="Login:",
+        bg=konfiguracje.kolor_tla,
+        fg=konfiguracje.kolor_liter_zwykle
+    ).pack()
+
+    pole_login = tk.Entry(panel_prawy)
+    pole_login.pack(padx=30, fill="x")
+
+    tk.Label(
+        panel_prawy,
+        text="Hasło:",
+        bg=konfiguracje.kolor_tla,
+        fg=konfiguracje.kolor_liter_zwykle
+    ).pack(pady=(10, 0))
+
+    pole_haslo = tk.Entry(panel_prawy, show="*")
+    pole_haslo.pack(padx=30, fill="x")
+
+    # Wybór użytkownika
+    def wybierz_uzytkownika(ID, nazwa):
+
+        pole_login.delete(0, tk.END)
+        pole_login.insert(0, nazwa)
+
+        pole_haslo.delete(0, tk.END)
+        pole_haslo.focus_set()
+
+    # Pobieranie użytkowników z bazy
+    polaczenie = sqlite3.connect(
+        Path(__file__).parent / "baza_systemowa.db"
+    )
+    kursor = polaczenie.cursor()
+
+    kursor.execute("""
+        SELECT ID, Nazwa
+        FROM Uzytkownicy
+        ORDER BY Nazwa
+    """)
+
+    uzytkownicy = kursor.fetchall()
+    polaczenie.close()
+
+    # Przyciski użytkowników
+    for ID, nazwa in uzytkownicy:
+
+        tk.Button(
+            panel_lewy,
+            text=nazwa,
+            command=lambda x=ID, y=nazwa: wybierz_uzytkownika(x, y)
+        ).pack(fill="x", padx=3, pady=1)
+
+    # Przycisk logowania
+    tk.Button(
+        panel_prawy,
+        text="Zaloguj się",
+        command=logowanie ,
+        
+    ).pack(pady=20)
+
+
+okno.minsize(600, 400)
+
+aktualizacja_bazy_danych() 
+
+# ==== kalendarz ====
 ile_dni_wyświetlić_w_koaendarzu = range(5)
 if konfiguracje.Ekran_powitalny == True:
 
     data = datetime.now()
+    dni_tygodnia = ["Pon", "Wt", "Śr", "Czw", "Pt", "Sob", "Niedz"]
 
     rozmowa.config(state="normal")
-    rozmowa.insert(tk.END, "Witaj użytkowniku!\nKalendarz:\n")
+
+    rozmowa.insert(tk.END, "Witam w ekranie startowym\nKalendarz:\n")
 
     for n in ile_dni_wyświetlić_w_koaendarzu :
-        rozmowa.insert(tk.END, "\n" + data.strftime("%d:%m:%Y"))
+        rozmowa.insert(tk.END, "\n" + data.strftime("%d:%m:%Y") + " " + dni_tygodnia[data.weekday()])
 
         with open("kalendarz.csv" , "r" , encoding="utf-8-sig") as kalendarz:
             dane = csv.DictReader(kalendarz)
 
             for wiersz in dane:
-                if wiersz["month"] ==  data.strftime("%m") and wiersz["day"] == data.strftime("%d"):
-                    rozmowa.insert(tk.END,"\n" +(wiersz["Nazwa okazji / Święto"]))
-                    rozmowa.insert(tk.END,"\n" +(wiersz["Imieniny"]) + "\n")
+                if int(wiersz["month"]) == data.month and int(wiersz["day"]) == data.day:
+                    okazje_oddzielone = (wiersz["Nazwa okazji / Święto"])
+                    okazje_oddzielone = okazje_oddzielone.replace(",", "\n")
+                    rozmowa.insert(tk.END,"\n" + okazje_oddzielone)
+                    rozmowa.insert(tk.END,"\nImieniny :" +(wiersz["Imieniny"]) + "\n")
 
 
         data = data + timedelta(days=1)
@@ -1343,9 +1508,6 @@ if konfiguracje.Ekran_powitalny == True:
 
     rozmowa.config(state="disabled")
 
-
-okno.minsize(600, 400)
-
-aktualizacja_bazy_danych() 
+okno_logowania()
 
 okno.mainloop()
