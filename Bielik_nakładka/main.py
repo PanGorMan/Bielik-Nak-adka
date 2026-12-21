@@ -513,7 +513,7 @@ def opcje_programu():
 def baza_danych(nazwa_konwersacji=None):
 
     okno_opcji = tk.Toplevel(okno)
-    okno_opcji.title("Baza Danych")
+    okno_opcji.title("BazaDanych")
     okno_opcji.geometry("800x600")
     okno_opcji.configure(bg=konfiguracje.kolor_tla)
 
@@ -535,6 +535,9 @@ def baza_danych(nazwa_konwersacji=None):
     pasek_dolny = tk.Frame(okno_opcji)
     pasek_dolny.pack(fill="x", side="bottom")
 
+    pasek_operacji = tk.Frame(okno_opcji)
+    pasek_operacji.pack(fill="x", side="bottom")
+
     # Wyświetlanie modeli
     def pokaz_modele():
         for widget in ekran.winfo_children():
@@ -542,28 +545,135 @@ def baza_danych(nazwa_konwersacji=None):
 
     def pokaz_uzytkownikow():
 
+        for widget in ekran.winfo_children():
+            widget.destroy()
+
+        for widget in pasek_operacji.winfo_children():
+            widget.destroy()
+
+        def nowy_uzytkownik():
+
+            # Tutaj później otworzymy formularz dodawania
+
+            polaczenie = sqlite3.connect(
+                Path(__file__).parent / "baza_systemowa.db"
+            )
+
+            kursor = polaczenie.cursor()
+
+            # Przykładowe dodanie użytkownika
+            kursor.execute("""
+                INSERT INTO Uzytkownicy (Nazwa, Ranga)
+                VALUES (?, ?)
+            """, ("test", "User"))
+
+            polaczenie.commit()
+            polaczenie.close()
+
+            pokaz_uzytkownikow()
+
+        def usun_uzytkownika():
+
+            wybor = lista_uzytkownikow.curselection()
+
+            if not wybor:
+                return
+
+            ID = uzytkownicy[wybor[0]][0]
+
+            polaczenie = sqlite3.connect(
+                Path(__file__).parent / "baza_systemowa.db"
+            )
+
+            kursor = polaczenie.cursor()
+
+            ID, nazwa, ranga, data, systemowy = uzytkownicy[wybor[0]]
+
+            if systemowy == 1:
+                print("Nie można usunąć użytkownika systemowego!")
+                return
+
+            kursor.execute("""
+                DELETE FROM Uzytkownicy
+                WHERE ID = ?
+            """, (ID,))
+
+            polaczenie.commit()
+            polaczenie.close()
+
+            pokaz_uzytkownikow()
 
         for widget in ekran.winfo_children():
             widget.destroy()
 
-        lewy_panel_pokaz_zapis_rozmowy = tk.Frame(ekran)
-        lewy_panel_pokaz_zapis_rozmowy.pack(side="left", fill="y")
+        lewy_panel = tk.Frame(ekran)
+        lewy_panel.pack(side="left", fill="y")
 
         prawy_panel = tk.Frame(ekran)
         prawy_panel.pack(side="left", fill="both", expand=True)
 
+        lista_uzytkownikow = tk.Listbox(lewy_panel, width=30)
+        lista_uzytkownikow.pack(fill="both", expand=True)
+
         podglad = tk.Text(prawy_panel)
         podglad.pack(fill="both", expand=True)
 
-        lista_rozmow = tk.Listbox(lewy_panel_pokaz_zapis_rozmowy, width=30)
-        lista_rozmow.pack(fill="both", expand=True)
+        polaczenie = sqlite3.connect(
+            Path(__file__).parent / "baza_systemowa.db"
+        )
+        kursor = polaczenie.cursor()
+
+        kursor.execute("""
+            SELECT ID, Nazwa, Ranga, Data, Systemowy
+            FROM Uzytkownicy
+            ORDER BY ID
+        """)
+
+        uzytkownicy = kursor.fetchall()
+        polaczenie.close()
+
+        for ID, nazwa, ranga, data, systemowy in uzytkownicy:
+            lista_uzytkownikow.insert(tk.END, nazwa)
+
+        def pokaz_dane(event):
+
+            wybor = lista_uzytkownikow.curselection()
+
+            if not wybor:
+                return
+
+            ID, nazwa, ranga, data, systemowy = uzytkownicy[wybor[0]]
+
+            podglad.delete("1.0", tk.END)
+
+            podglad.insert(tk.END, f"ID: {ID}\n")
+            podglad.insert(tk.END, f"Nazwa: {nazwa}\n")
+            podglad.insert(tk.END, f"Ranga: {ranga}\n")
+            podglad.insert(tk.END, f"Data utworzenia: {data}\n")
+
+        lista_uzytkownikow.bind(
+            "<<ListboxSelect>>",
+            pokaz_dane
+        )
+
+        tk.Button(
+            pasek_operacji,
+            text="Nowy",
+            command=nowy_uzytkownik
+        ).pack(side="left", padx=5, pady=5)
+
+        tk.Button(
+            pasek_operacji,
+            text="Usuń",
+            command=usun_uzytkownika
+        ).pack(side="left", padx=5, pady=5)
 
     # Wyświetlanie datasetów
     def pokaz_baza_danych():
         for widget in ekran.winfo_children():
             widget.destroy()
 
-        sciezka = "BazaDanych"
+        sciezka = Path(__file__).parent
 
         # Lewy panel
         lewy_panel = tk.Frame(ekran)
@@ -602,9 +712,8 @@ def baza_danych(nazwa_konwersacji=None):
 
         lista_baz_danych.bind("<<ListboxSelect>>", pokaz_wiadomosc)
 
-        for plik in os.listdir(sciezka):
-            if plik.endswith(".db"):
-                lista_baz_danych.insert(tk.END, plik)
+        for plik in sciezka.glob("*.db"):
+            lista_baz_danych.insert(tk.END, plik.name)
 
     def pokaz_logi_systemowe():
         for widget in ekran.winfo_children():
@@ -990,10 +1099,34 @@ def usun_konwersacje():
             rozmowa.delete("1.0", tk.END)
             rozmowa.config(state="disabled")
 
-
 def Pokarz_konwersacie_w_bazie ():
     baza_danych(wybrana_sciezka.stem)
 
+def aktualizuj_dane_uzytkownika():
+
+    global aktualny_uzytkownik
+
+    polaczenie = sqlite3.connect(
+        Path(__file__).parent / "baza_systemowa.db"
+    )
+
+    kursor = polaczenie.cursor()
+
+    kursor.execute("""
+        SELECT Nazwa, Ranga
+        FROM Uzytkownicy
+        WHERE ID = ?
+    """, (aktualny_uzytkownik,))
+
+    wynik = kursor.fetchone()
+    polaczenie.close()
+
+    if wynik:
+        nazwa, ranga = wynik
+
+        etykieta_uzytkownika.config(
+            text=f"Użytkownik: {nazwa} | Ranga: {ranga}"
+        )
 
 menu_konwersacji = tk.Menu(okno, tearoff=0)
 
@@ -1089,6 +1222,13 @@ prawe_menu.grid(
     sticky="nsew"
 )
 
+etykieta_uzytkownika = tk.Label(
+    prawe_menu,
+    text="Aktualny użytkownik: niezalogowany",
+    bg=konfiguracje.kolor_tla,
+    fg=konfiguracje.kolor_liter_zwykle
+)
+etykieta_uzytkownika.pack()
 
 Godzina = tk.Label(
     prawe_menu,
@@ -1331,6 +1471,7 @@ def okno_logowania():
         wynik = kursor.fetchone()
         polaczenie.close()
 
+    
         if wynik is None:
             print("Nie znaleziono użytkownika!")
             return
@@ -1363,6 +1504,8 @@ def okno_logowania():
 
             global aktualny_uzytkownik
             aktualny_uzytkownik = wynik[0]
+
+            aktualizuj_dane_uzytkownika()
 
             print("Zalogowano:", login)
 
